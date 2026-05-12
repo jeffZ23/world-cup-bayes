@@ -1,0 +1,36 @@
+[project]
+name = "wcb"
+version = "0.1.0"
+description = "Bayesian hierarchical model for international soccer match outcomes."
+requires-python = ">=3.11"
+dependencies = [
+    "pymc>=5.10",
+    "arviz",
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "pydantic>=2",
+    "anthropic",
+    "streamlit",
+    "rapidfuzz",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ipykernel",
+    "jupyter",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wcb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
