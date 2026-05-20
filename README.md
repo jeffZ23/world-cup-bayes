@@ -49,28 +49,39 @@ uv run python scripts/demo_insight.py
 bash scripts/run_app.sh
 ```
 
-## Reported metrics (Phase 3, 2022 World Cup, 64 matches)
+## Reported metrics (2022 World Cup, 64 matches)
 
-The model is scored against the held-out 2022 FIFA World Cup. All 64 matches
-(group stage + knockouts) are predicted using the Phase-2 cached posterior
-and the per-match `neutral` flag from the data.
+Two predictors are scored on the held-out 2022 FIFA World Cup:
 
-| | Model | Uniform 1/3 | Always-home prior (0.45/0.27/0.28) |
-|---|---|---|---|
-| **RPS**  ↓ better | **0.2430** | 0.2387 | 0.2345 |
-| **Brier** ↓ better | **0.6745** | 0.6667 | 0.6497 |
-| **Accuracy** ↑ better | **34.4 %** | 43.8 %† | — |
+- **Bayes** (Phase-2 cached posterior) — bivariate Poisson + Dixon-Coles
+  fit on competitive matches 2010 → 2022-11-19. Powers the insight layer
+  (credible intervals + posterior reweighting).
+- **Elo** (`wcb.elo_predict`) — chronological Elo on all 45,663 matches
+  (including friendlies) up to the cutoff, converted to W/D/L via an
+  ordered-logit fit on a validation window. **The production predictor.**
+
+| | **Elo** | Bayes | Uniform 1/3 | Home prior |
+|---|---|---|---|---|
+| **RPS**  ↓ | **0.2143** | 0.2395 | 0.2387 | 0.2345 |
+| **Brier** ↓ | **0.6056** | 0.6682 | 0.6667 | 0.6497 |
+| **Accuracy** ↑ | **56.2 %** | 35.9 % | 43.8 %† | — |
 
 > †"Uniform" with `argmax` ties to the first class (home), so its accuracy
 > equals the home-win base rate (28/64).
 
-**The model loses to uniform on the 2022 WC.** This is honest — the 2022
-tournament was famously upset-heavy (Saudi Arabia beat Argentina in the
-opener; Japan beat Germany; Morocco's run to the semis; Argentina-France 3-3
-regulation), and a Poisson model trained on long-run form will be confidently
-wrong about exactly those upsets. On a less anomalous tournament (e.g., 2018
-WC) the model is expected to beat both baselines, but we have no
-out-of-sample window left to verify that here.
+Per phase (Elo): **group stage 54.2 %, knockouts 62.5 %.**
+
+**Why Elo wins on this dataset.** The Bayesian model's training set is
+filtered to competitive matches, which are mostly intra-confederation
+qualifiers. It therefore has no signal to compare e.g. CONMEBOL strength
+to UEFA strength: Argentina's competitive opponents are
+Brazil/Uruguay/Colombia (all strong) while Germany's include
+San Marino/Liechtenstein (weak), so the model underrates South American
+sides (Argentina ranks 40th by raw attack). Elo, computed on *all* matches
+including friendlies, picks up the cross-confederation anchor points via
+the head-to-head update rule. The Bayes model is retained because the
+insight layer needs a generative likelihood for importance-sampling
+reweighting; Elo doesn't provide one.
 
 ## Limitations
 
